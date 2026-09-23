@@ -332,6 +332,9 @@ class EvaluateEssayAnswer extends Page implements HasTable, HasForms
             $essayValues = collect(json_decode($answer->essay_values));
             foreach ($data['essay_values'] as $key => $data) {
                 $value = $essayValues->where('test_question_id', $data['test_question_id'])->first();
+                if (!$value) {
+                    continue;
+                }
                 $value->point = $data['point'];
                 $value->evaluated = true;
             }
