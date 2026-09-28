@@ -16,7 +16,7 @@ class EditTestQuestion extends EditRecord
     {
         return [
             DeleteAction::make(),
-            ForceDeleteAction::make(),
+            // ForceDeleteAction::make(),
             RestoreAction::make(),
         ];
     }

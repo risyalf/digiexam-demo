@@ -18,6 +18,13 @@ class Assessment extends Model
 
     protected $guarded = [];
 
+    protected static function booted(): void
+    {
+        static::deleting(function (Assessment $assessment) {
+            $assessment->participantAssessments()->delete();
+        });
+    }
+
     protected $casts = [
         'type' => AssessmentType::class,
         'status' => AssessmentStatus::class,
