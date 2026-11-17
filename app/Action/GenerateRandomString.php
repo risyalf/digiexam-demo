@@ -8,9 +8,10 @@ class GenerateRandomString
     {
         $characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
         $token = '';
+        $maxIndex = strlen($characters) - 1;
 
         for ($i = 0; $i < $length; $i++) {
-            $token .= $characters[random_int(0, strlen($characters))];
+            $token .= $characters[random_int(0, $maxIndex)];
         }
 
         return $token;
