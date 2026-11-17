@@ -45,18 +45,41 @@ class ImportTestFormDocx
                 $rows = $element->getRows();
                 $rowData = collect($rows)->skip(1); // skip header
 
-                foreach ($rowData->chunk($countQuestionOption + 1) as $chunk) {
+                // Kelompokkan baris berdasarkan soal dan jawabannya secara dinamis
+                $questionGroups = [];
+                $currentGroup = null;
 
-                    $questionRow = $chunk->first();
-                    $answerRows  = $chunk->skip(1);
+                foreach ($rowData as $row) {
+                    $cells = $row->getCells();
+                    $typeText = strtoupper(self::getCellPlainText($cells[1] ?? null));
+
+                    if ($typeText === 'JAWABAN') {
+                        if ($currentGroup !== null) {
+                            $currentGroup['answers'][] = $row;
+                        }
+                    } else {
+                        if ($currentGroup !== null) {
+                            $questionGroups[] = $currentGroup;
+                        }
+                        $currentGroup = [
+                            'questionRow' => $row,
+                            'answers'     => [],
+                        ];
+                    }
+                }
+
+                if ($currentGroup !== null) {
+                    $questionGroups[] = $currentGroup;
+                }
+
+                foreach ($questionGroups as $group) {
+
+                    $questionRow = $group['questionRow'];
+                    $answerRows  = collect($group['answers']);
 
                     $cells = $questionRow->getCells();
 
                     $number++;
-
-                    if ($number == 17) {
-                        $a = 0;
-                    }
 
                     $type     = self::parseCell($cells[1] ?? null, $id);
                     $question = self::parseCell($cells[2] ?? null, $id);
@@ -98,6 +121,11 @@ class ImportTestFormDocx
                         throw new Exception("JENIS PERTANYAAN {$cleanType} SALAH PADA NOMOR {$number}");
                     }
 
+                    // Validasi satu soal maksimal 5 jawaban jika pilihan ganda
+                    if ($cleanType === 'PILIHAN GANDA' && $answers->count() > $countQuestionOption) {
+                        throw new Exception("SOAL PILIHAN GANDA NOMOR {$number} MEMILIKI LEBIH DARI {$countQuestionOption} PILIHAN JAWABAN (" . $answers->count() . " JAWABAN)!");
+                    }
+
                     // check correct answer exists
                     if ($cleanType == 'PILIHAN GANDA' && !$answers->contains(fn($a) => $a['value'] === 'true')) {
                         throw new Exception("TIDAK ADA JAWABAN BENAR PADA SOAL NOMOR : " . $number);
@@ -114,6 +142,29 @@ class ImportTestFormDocx
         }
 
         return $finalData;
+    }
+
+    /**
+     * Ambil plain text sederhana dari elemen cell (untuk deteksi tipe/jawaban)
+     */
+    protected static function getCellPlainText($cell): string
+    {
+        if (!$cell) return '';
+
+        $text = '';
+        foreach ($cell->getElements() as $element) {
+            if ($element instanceof Text) {
+                $text .= $element->getText() . ' ';
+            } elseif ($element instanceof TextRun) {
+                foreach ($element->getElements() as $child) {
+                    if ($child instanceof Text) {
+                        $text .= $child->getText() . ' ';
+                    }
+                }
+            }
+        }
+
+        return trim($text);
     }
 
     /**
