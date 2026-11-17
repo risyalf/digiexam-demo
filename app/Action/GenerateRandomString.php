@@ -6,6 +6,13 @@ class GenerateRandomString
 {
     public static function execute($length = 6)
     {
-        return strtoupper(substr(bin2hex(random_bytes($length)), 0, $length));
+        $characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        $token = '';
+
+        for ($i = 0; $i < $length; $i++) {
+            $token .= $characters[random_int(0, strlen($characters))];
+        }
+
+        return $token;
     }
 }

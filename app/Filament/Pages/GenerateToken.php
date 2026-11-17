@@ -167,6 +167,7 @@ class GenerateToken extends Page implements HasForms, HasTable
     {
         return $table
             ->query(
+                fn() =>
                 AssessmentToken::query()
                     ->with('assessment')
                     ->select([
