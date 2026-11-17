@@ -4,6 +4,7 @@ namespace App\Filament\Resources\UserTopics;
 
 use App\Enum\Menu;
 use App\Filament\Resources\UserTopics\Pages\ManageUserTopics;
+use App\Models\Module;
 use App\Models\Topic;
 use App\Models\User;
 use App\Models\UserTopic;
@@ -13,17 +14,19 @@ use Filament\Actions\Action;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\DeleteBulkAction;
-use Filament\Actions\EditAction;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Enums\FiltersLayout;
 use Filament\Tables\Enums\FiltersResetActionPosition;
+use Filament\Tables\Filters\Filter;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 use UnitEnum;
 
@@ -53,17 +56,23 @@ class UserTopicResource extends Resource
                             ->pluck('name', 'id')
                     )
                     ->required(),
+                Select::make('module_id')
+                    ->label('Modul')
+                    ->searchable()
+                    ->options(
+                        Module::query()
+                            ->pluck('name', 'id')
+                    ),
                 Select::make('topic_id')
                     ->label('Topik')
                     ->searchable()
                     ->multiple()
                     ->options(
+                        fn($get) =>
                         Topic::query()
+                            ->when($get('module_id'), fn($q) => $q->where('module_id', $get('module_id')))
                             ->with('module')
-                            ->get()
-                            ->mapWithKeys(fn($topic) => [
-                                $topic->id => "{$topic->module->name} - {$topic->name}"
-                            ])
+                            ->pluck('name', 'id')
                     )
                     ->required(),
             ]);
@@ -89,17 +98,40 @@ class UserTopicResource extends Resource
                         User::query()
                             ->pluck('name', 'id')
                     ),
-                SelectFilter::make('topic_id')
-                    ->label('TOPIC')
-                    ->searchable()
-                    ->options(
-                        Topic::query()
-                            ->with('module')
-                            ->get()
-                            ->mapWithKeys(fn($topic) => [
-                                $topic->id => "{$topic->module->name} - {$topic->name}"
-                            ])
-                    ),
+                Filter::make('topic')
+                    ->schema([
+                        Select::make('module_id')
+                            ->label('MODUL')
+                            ->options(Module::query()->pluck('name', 'id'))
+                            ->live(),
+
+                        Select::make('topic_id')
+                            ->label('TOPIC')
+                            ->searchable()
+                            ->options(
+                                fn(Get $get) =>
+                                Topic::query()
+                                    ->when(
+                                        $get('module_id'),
+                                        fn($q, $id) => $q->where('module_id', $id)
+                                    )
+                                    ->pluck('name', 'id')
+                            ),
+                    ])
+                    ->query(function (Builder $query, array $data) {
+                        $query
+                            ->when(
+                                $data['module_id'] ?? null,
+                                fn($q, $id) => $q->whereHas(
+                                    'topic',
+                                    fn($topic) => $topic->where('module_id', $id)
+                                )
+                            )
+                            ->when(
+                                $data['topic_id'] ?? null,
+                                fn($q, $id) => $q->where('topic_id', $id)
+                            );
+                    })
             ])
             ->recordActions([
                 Action::make('edit')
@@ -165,6 +197,7 @@ class UserTopicResource extends Resource
                 DeleteAction::make(),
             ])
             ->filtersLayout(FiltersLayout::AboveContentCollapsible)
+            ->recordActionsColumnLabel("ACTION")
             ->toolbarActions([
                 BulkActionGroup::make([
                     DeleteBulkAction::make(),
