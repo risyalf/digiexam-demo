@@ -4,9 +4,12 @@ namespace App\Action;
 
 class GenerateRandomString
 {
-    public static function execute($length = 6)
+    public const LETTERS = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+    public const NUMBERS = '0123456789';
+
+    public static function execute(int $length = 6, bool $withNumbers = false): string
     {
-        $characters = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ';
+        $characters = self::LETTERS . ($withNumbers ? self::NUMBERS : '');
         $token = '';
         $maxIndex = strlen($characters) - 1;
 
@@ -15,5 +18,15 @@ class GenerateRandomString
         }
 
         return $token;
+    }
+
+    public static function letters(int $length = 6): string
+    {
+        return self::execute($length, false);
+    }
+
+    public static function alphanumeric(int $length = 6): string
+    {
+        return self::execute($length, true);
     }
 }

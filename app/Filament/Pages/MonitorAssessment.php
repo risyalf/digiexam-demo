@@ -176,7 +176,7 @@ class MonitorAssessment extends Page implements HasTable, HasForms
                                 ->whereIn('id', $ids)
                                 ->get()
                                 ->map(fn($data) => $data->update([
-                                    'unlock_token' => GenerateRandomString::execute(),
+                                    'unlock_token' => GenerateRandomString::execute(6, true),
                                 ]));
                         }
                     )
@@ -198,7 +198,7 @@ class MonitorAssessment extends Page implements HasTable, HasForms
                                 ->where('status', ParticipantStatus::LOCKED)
                                 ->whereIn('id', $ids)
                                 ->update([
-                                    'unlock_token' => GenerateRandomString::execute(),
+                                    'unlock_token' => GenerateRandomString::execute(6, true),
                                 ]);
                         }
                     )
