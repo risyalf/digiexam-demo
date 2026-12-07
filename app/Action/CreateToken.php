@@ -4,6 +4,7 @@ namespace App\Action;
 
 use App\Models\AssessmentToken;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 
 class CreateToken
@@ -21,6 +22,7 @@ class CreateToken
             'expired_until' => Carbon::now()->addMinutes((int)$data['expired_time']),
             'assessment_id' => $data['all_module'] ? null : $data['assessment_id'],
             'all_module' => $data['all_module'] == 1 ? DB::raw('true') : DB::raw('false'),
+            'created_by' => Auth::id()
         ]);
     }
 }
