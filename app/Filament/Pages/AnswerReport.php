@@ -9,6 +9,7 @@ use App\Models\Assessment;
 use App\Models\Module;
 use App\Models\ParticipantGroup;
 use App\Models\Topic;
+use App\Models\UserTopic;
 use BackedEnum;
 use BezhanSalleh\FilamentShield\Traits\HasPageShield;
 use Exception;
@@ -25,6 +26,7 @@ use Filament\Schemas\Schema;
 use Filament\Support\Colors\Color;
 use Filament\Support\Enums\Width;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Facades\Auth;
 use UnitEnum;
 
 class AnswerReport extends Page implements HasForms
@@ -79,6 +81,14 @@ class AnswerReport extends Page implements HasForms
                             ->options(
                                 fn($get) =>
                                 Topic::query()
+                                    ->when(Auth::user()->hasRole('guru'), function ($q) {
+                                        $userTopicIds = UserTopic::query()
+                                            ->where('user_id', Auth::id())
+                                            ->pluck('topic_id')
+                                            ->toArray();
+
+                                        return $q->whereIn('id', $userTopicIds);
+                                    })
                                     ->where('module_id', $get('module_id'))
                                     ->pluck('name', 'id')
                             ),
