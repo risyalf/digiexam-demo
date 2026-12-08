@@ -95,7 +95,7 @@ class ParticipantGroupResource extends Resource
                 ViewAction::make(),
                 EditAction::make()->modalHeading("Ubah Kelas Peserta"),
                 DeleteAction::make(),
-                ForceDeleteAction::make(),
+                // ForceDeleteAction::make(),
                 RestoreAction::make(),
             ])
             ->toolbarActions([

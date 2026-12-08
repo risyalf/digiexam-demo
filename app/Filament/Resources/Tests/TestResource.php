@@ -160,14 +160,20 @@ class TestResource extends Resource
                     ->icon(Heroicon::ArrowDown)
                     ->color('info')
                     ->schema([
+                        Select::make('module')
+                            ->options(
+                                Module::query()
+                                    ->get()
+                                    ->pluck('name', 'id')
+                            )
+                            ->searchable(),
                         Select::make('topic')
                             ->options(
+                                fn($get) =>
                                 Topic::query()
+                                    ->when($get('module'), fn($q) => $q->where('module_id', $get('module')))
                                     ->with('module')
-                                    ->get()
-                                    ->mapWithKeys(fn($topic) => [
-                                        $topic->id => "{$topic->module->name} - {$topic->name}"
-                                    ])
+                                    ->pluck('name', 'id')
                             )
                             ->searchable()
                             ->required(),

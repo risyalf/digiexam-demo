@@ -107,7 +107,7 @@ class UserResource extends Resource
                 ViewAction::make(),
                 EditAction::make(),
                 DeleteAction::make(),
-                ForceDeleteAction::make(),
+                // ForceDeleteAction::make(),
                 RestoreAction::make(),
             ])
             ->headerActions([
